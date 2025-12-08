@@ -5,6 +5,7 @@ use aoc2025::utils;
 const PAPER_ROLL: char = '@';
 const EMPTY: char = '.';
 
+#[allow(dead_code)]
 pub fn main() {
     utils::execute_day(
         utils::Day::Day4,

@@ -4,17 +4,6 @@ use std::hint::black_box;
 
 use aoc2025::utils;
 
-#[path = "../src/bin/day1/main.rs"]
-mod day1;
-#[path = "../src/bin/day2/main.rs"]
-mod day2;
-#[path = "../src/bin/day3/main.rs"]
-mod day3;
-#[path = "../src/bin/day4/main.rs"]
-mod day4;
-#[path = "../src/bin/day5/main.rs"]
-mod day5;
-
 pub fn benchmark<T: Display, P: Display>(
     crit: &mut Criterion,
     day: utils::Day,
@@ -35,30 +24,47 @@ pub fn benchmark<T: Display, P: Display>(
     });
 }
 
+#[path = "../src/bin/day1/main.rs"]
+mod day1;
 fn day1(crit: &mut Criterion) {
     let details = day1::get_details();
     benchmark(crit, details.day, &details.input, day1::part1, day1::part2);
 }
 
+#[path = "../src/bin/day2/main.rs"]
+mod day2;
 fn day2(crit: &mut Criterion) {
     let details = day2::get_details();
     benchmark(crit, details.day, &details.input, day2::part1, day2::part2);
 }
 
+#[path = "../src/bin/day3/main.rs"]
+mod day3;
 fn day3(crit: &mut Criterion) {
     let details = day3::get_details();
     benchmark(crit, details.day, &details.input, day3::part1, day3::part2);
 }
 
+#[path = "../src/bin/day4/main.rs"]
+mod day4;
 fn day4(crit: &mut Criterion) {
     let details = day4::get_details();
     benchmark(crit, details.day, &details.input, day4::part1, day4::part2);
 }
 
+#[path = "../src/bin/day5/main.rs"]
+mod day5;
 fn day5(crit: &mut Criterion) {
     let details = day5::get_details();
     benchmark(crit, details.day, &details.input, day5::part1, day5::part2);
 }
 
-criterion_group!(benches, day1, day2, day3, day4, day5);
+#[path = "../src/bin/day6/main.rs"]
+mod day6;
+fn day6(crit: &mut Criterion) {
+    let details = day6::get_details();
+    benchmark(crit, details.day, &details.input, day6::part1, day6::part2);
+}
+
+criterion_group!(benches, day1, day2, day3, day4, day5, day6);
 criterion_main!(benches);
