@@ -1,0 +1,14 @@
+[build]
+# Cortex-M33 cores of the RP2350 (Pico 2), hard-float ABI.
+target = "thumbv8m.main-none-eabihf"
+
+[target.thumbv8m.main-none-eabihf]
+rustflags = [
+    "-C", "link-arg=--nmagic",
+    "-C", "link-arg=-Tlink.x",
+    "-C", "target-cpu=cortex-m33",
+]
+# `cargo run --release --bin dayN` flashes that day with picotool (no BOOTSEL
+# button needed if a day is already running), then prints its results and
+# benchmark from the USB serial console.
+runner = "tools/pico_run.py"
