@@ -80,5 +80,27 @@ fn day8(crit: &mut Criterion) {
     benchmark(crit, details.day, &details.input, day8::part1, day8::part2);
 }
 
-criterion_group!(benches, day1, day2, day3, day4, day5, day6, day7, day8);
+#[path = "../src/bin/day9/main.rs"]
+mod day9;
+fn day9(crit: &mut Criterion) {
+    let details = day9::get_details();
+    benchmark(crit, details.day, &details.input, day9::part1, day9::part2);
+}
+
+#[path = "../src/bin/day10/main.rs"]
+mod day10;
+fn day10(crit: &mut Criterion) {
+    let details = day10::get_details();
+    benchmark(
+        crit,
+        details.day,
+        &details.input,
+        day10::part1,
+        day10::part2,
+    );
+}
+
+criterion_group!(
+    benches, day1, day2, day3, day4, day5, day6, day7, day8, day9, day10
+);
 criterion_main!(benches);

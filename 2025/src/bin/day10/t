@@ -1,0 +1,385 @@
+use aoc2025::utils;
+use std::hash::{Hash, Hasher};
+use std::{collections::HashSet, time::Instant};
+
+const DAY_IDENTIFIER: utils::Day = utils::Day::Day10;
+
+#[allow(dead_code)]
+pub fn main() {
+    utils::execute_day(
+        DAY_IDENTIFIER,
+        include_str!("test"),
+        include_str!("input"),
+        part1,
+        part2,
+    );
+}
+
+pub fn get_details() -> utils::ExecuteDetails {
+    return utils::ExecuteDetails {
+        day: DAY_IDENTIFIER,
+        test: include_str!("test").to_string(),
+        input: include_str!("input").to_string(),
+    };
+}
+
+// pub fn solve(start: u32, buttons: &mut Vec<u32>) -> u32 {
+//     let mut starts: Vec<u32> = Vec::with_capacity(buttons.len());
+//     let mut unrelated: Vec<u32> = Vec::with_capacity(buttons.len());
+
+//     buttons.iter().for_each(|&button| {
+//         if ((start & button) > 0) {
+//             starts.push(button);
+//         } else {
+//             unrelated.push(button);
+//         }
+//     });
+
+//     let mut iter = starts.iter();
+//     let mut results: Vec<u32> = Vec::new();
+
+//     for press in iter {
+//         let mut solution = start;
+//         let mut count = 1;
+
+//         solution ^= press;
+
+//         if solution == 0 {
+//             return 1;
+//         }
+
+//         //   if let Some(next_press) = unrelated_iter.next() {
+//         //         solution ^= next_press;
+//         //     } else {
+//         //         break;
+//         //     }
+
+//         if solution & start != 0 {
+//             let sub_iter = iter.clone();
+//             for sub_press in sub_iter {
+//                 count += 1;
+//                 solution ^= press;
+//             }
+//         }
+
+//         let mut unrelated_iter = unrelated.iter();
+
+//         while solution != 0 {
+//             if solution & start == 0 {
+//                 if let Some(next_press) = unrelated_iter.next() {
+//                     solution ^= next_press;
+//                 } else {
+//                     break;
+//                 }
+//             }
+//             break;
+//         }
+
+//         // let sub = iter.clone();
+//     }
+//     return 0;
+// }
+
+struct Solution {
+    value: u32,
+    presses: Vec<u32>,
+}
+
+// Manually implement PartialEq and Eq to use only the 'id' field for equality
+impl PartialEq for Solution {
+    fn eq(&self, other: &Self) -> bool {
+        self.value == other.value
+    }
+}
+
+impl Eq for Solution {} // Eq is a marker trait, no methods to implement
+
+// Manually implement Hash to use only the 'id' field for hashing
+impl Hash for Solution {
+    fn hash<H: Hasher>(&self, state: &mut H) {
+        self.value.hash(state);
+    }
+}
+
+pub fn part1(input: &str) -> u32 {
+    let mut result: u32 = 0;
+    for line in input.lines() {
+        let lines: Vec<&str> = line.split(" ").collect();
+
+        if lines.len() < 3 {
+            continue;
+        }
+
+        let first = lines[0];
+
+        let start: u32 = first.chars().rev().fold(0, |acc, c| match c {
+            '.' => acc << 1,
+            '#' => (acc << 1) | 1,
+            _ => acc,
+        });
+
+        let buttons: Vec<u32> = lines[1..lines.len() - 1]
+            .iter()
+            .map(|&b| {
+                b.chars().fold(0, |acc, c| match c {
+                    '0'..='9' => acc | (1 << c.to_digit(10).unwrap()),
+                    _ => acc,
+                })
+            })
+            .collect();
+
+        let mut solutions: HashSet<Solution> = HashSet::with_capacity(1);
+        solutions.insert(Solution {
+            value: start,
+            presses: HashSet::with_capacity(buttons.len()),
+        });
+        let mut checked: HashSet<u32> = HashSet::with_capacity(buttons.len() * buttons.len());
+
+        let mut count: u32 = 0;
+        let mut exit = false;
+
+        let s = Instant::now();
+
+        while !exit {
+            let mut next: HashSet<Solution> =
+                HashSet::with_capacity(solutions.len() * buttons.len());
+            count += 1;
+
+            for Solution { value: v, presses } in &solutions {
+                let solution = *v;
+                checked.insert(solution);
+                if buttons
+                    .iter()
+                    .filter(|b| !presses.contains(b))
+                    .any(|button| {
+                        if (solution & button) == 0 {
+                            return false;
+                        }
+                        let value = solution ^ button;
+                        if value == 0 {
+                            return true;
+                        }
+                        if !checked.contains(&value) {
+                            let mut next_presses = presses.clone();
+                            next_presses.insert(*button);
+                            next.insert(Solution {
+                                value: value,
+                                presses: next_presses,
+                            });
+                        }
+                        return false;
+                    })
+                {
+                    result += count;
+                    exit = true;
+                    break;
+                }
+            }
+            solutions = next;
+        }
+        // let f = s.elapsed();
+        // if (f.as_micros() > 200) {
+        //     println!("{line}");
+        // }
+        // println!("Elapsed: {f:?} {count} {}", checked.len());
+    }
+
+    return result;
+}
+
+pub fn part2(input: &str) -> u32 {
+    return 0;
+}
+
+use aoc2025::utils;
+use std::hash::{Hash, Hasher};
+use std::{collections::HashSet, time::Instant};
+
+const DAY_IDENTIFIER: utils::Day = utils::Day::Day10;
+
+#[allow(dead_code)]
+pub fn main() {
+    utils::execute_day(
+        DAY_IDENTIFIER,
+        include_str!("test"),
+        include_str!("input"),
+        part1,
+        part2,
+    );
+}
+
+pub fn get_details() -> utils::ExecuteDetails {
+    return utils::ExecuteDetails {
+        day: DAY_IDENTIFIER,
+        test: include_str!("test").to_string(),
+        input: include_str!("input").to_string(),
+    };
+}
+
+// pub fn solve(start: u32, buttons: &mut Vec<u32>) -> u32 {
+//     let mut starts: Vec<u32> = Vec::with_capacity(buttons.len());
+//     let mut unrelated: Vec<u32> = Vec::with_capacity(buttons.len());
+
+//     buttons.iter().for_each(|&button| {
+//         if ((start & button) > 0) {
+//             starts.push(button);
+//         } else {
+//             unrelated.push(button);
+//         }
+//     });
+
+//     let mut iter = starts.iter();
+//     let mut results: Vec<u32> = Vec::new();
+
+//     for press in iter {
+//         let mut solution = start;
+//         let mut count = 1;
+
+//         solution ^= press;
+
+//         if solution == 0 {
+//             return 1;
+//         }
+
+//         //   if let Some(next_press) = unrelated_iter.next() {
+//         //         solution ^= next_press;
+//         //     } else {
+//         //         break;
+//         //     }
+
+//         if solution & start != 0 {
+//             let sub_iter = iter.clone();
+//             for sub_press in sub_iter {
+//                 count += 1;
+//                 solution ^= press;
+//             }
+//         }
+
+//         let mut unrelated_iter = unrelated.iter();
+
+//         while solution != 0 {
+//             if solution & start == 0 {
+//                 if let Some(next_press) = unrelated_iter.next() {
+//                     solution ^= next_press;
+//                 } else {
+//                     break;
+//                 }
+//             }
+//             break;
+//         }
+
+//         // let sub = iter.clone();
+//     }
+//     return 0;
+// }
+
+struct Solution {
+    value: u32,
+    remaining: Vec<u32>,
+}
+
+// Manually implement PartialEq and Eq to use only the 'id' field for equality
+impl PartialEq for Solution {
+    fn eq(&self, other: &Self) -> bool {
+        self.value == other.value
+    }
+}
+
+impl Eq for Solution {} // Eq is a marker trait, no methods to implement
+
+// Manually implement Hash to use only the 'id' field for hashing
+impl Hash for Solution {
+    fn hash<H: Hasher>(&self, state: &mut H) {
+        self.value.hash(state);
+    }
+}
+
+pub fn part1(input: &str) -> u32 {
+    let mut result: u32 = 0;
+    for line in input.lines() {
+        let lines: Vec<&str> = line.split(" ").collect();
+
+        if lines.len() < 3 {
+            continue;
+        }
+
+        let first = lines[0];
+
+        let start: u32 = first.chars().rev().fold(0, |acc, c| match c {
+            '.' => acc << 1,
+            '#' => (acc << 1) | 1,
+            _ => acc,
+        });
+
+        let buttons: Vec<u32> = lines[1..lines.len() - 1]
+            .iter()
+            .map(|&b| {
+                b.chars().fold(0, |acc, c| match c {
+                    '0'..='9' => acc | (1 << c.to_digit(10).unwrap()),
+                    _ => acc,
+                })
+            })
+            .collect();
+
+        let mut solutions: HashSet<Solution> = HashSet::with_capacity(1);
+        solutions.insert(Solution {
+            value: start,
+            remaining: buttons.clone(),
+        });
+        let mut checked: HashSet<u32> = HashSet::with_capacity(buttons.len() * buttons.len());
+
+        let mut count: u32 = 0;
+        let mut exit = false;
+
+        let s = Instant::now();
+
+        while !exit {
+            let mut next: HashSet<Solution> =
+                HashSet::with_capacity(solutions.len() * buttons.len());
+            count += 1;
+
+            for Solution {
+                value: solution,
+                remaining,
+            } in solutions
+            {
+                checked.insert(solution);
+                for button in &remaining {
+                    if (solution & button) == 0 {
+                        continue;
+                    }
+                    let value = solution ^ button;
+                    if value == 0 {
+                        exit = true;
+                        result += count;
+                        break;
+                    }
+                    if !checked.contains(&value) {
+                        // next_presses.insert(*button);
+                        next.insert(Solution {
+                            value: value,
+                            remaining: remaining
+                                .clone()
+                                .iter()
+                                .filter(|&b| b != button)
+                                .map(|b| *b)
+                                .collect(),
+                        });
+                    }
+                }
+            }
+            solutions = next;
+        }
+        // let f = s.elapsed();
+        // if f.as_micros() > 200 {
+        //     println!("{line}");
+        // }
+        // println!("Elapsed: {f:?} {count} {}", checked.len());
+    }
+
+    return result;
+}
+
+pub fn part2(input: &str) -> u32 {
+    return 0;
+}

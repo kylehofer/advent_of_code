@@ -76,15 +76,12 @@ pub fn part1(input: &str) -> u32 {
     let mut distances: Vec<(usize, usize, f64)> = Vec::with_capacity(distance_size);
 
     for x_index in 0..size {
-        if x_index == size - 1 {
-            break;
-        }
         for y_index in x_index + 1..size {
             distances.push((x_index, y_index, points[x_index].distance(&points[y_index])));
         }
     }
 
-    distances.sort_by(|x, y| f64::total_cmp(&x.2, &y.2));
+    distances.sort_unstable_by(|x, y| f64::total_cmp(&x.2, &y.2));
 
     let mut groups: Vec<HashSet<usize>> = Vec::new();
 
@@ -97,7 +94,7 @@ pub fn part1(input: &str) -> u32 {
             let mut found: Vec<(usize, &mut HashSet<usize>)> = groups
                 .iter_mut()
                 .enumerate()
-                .filter(|(i, g)| g.contains(x_index) || g.contains(y_index))
+                .filter(|(_, g)| g.contains(x_index) || g.contains(y_index))
                 .collect();
 
             match found.len() {
@@ -121,7 +118,7 @@ pub fn part1(input: &str) -> u32 {
         index_to_remove = -1;
     }
 
-    groups.sort_by_key(|set| set.len());
+    groups.sort_unstable_by_key(|set| set.len());
 
     let upper = groups.len() - 1;
 
@@ -158,7 +155,7 @@ pub fn part2(input: &str) -> u64 {
         }
     }
 
-    distances.sort_by(|x, y| f64::total_cmp(&x.2, &y.2));
+    distances.sort_unstable_by(|x, y| f64::total_cmp(&x.2, &y.2));
 
     let mut groups: Vec<HashSet<usize>> = Vec::new();
 
