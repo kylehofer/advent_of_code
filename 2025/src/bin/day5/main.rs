@@ -1,5 +1,6 @@
 use aoc2025::utils;
 
+#[allow(dead_code)]
 pub fn main() {
     utils::execute_day(
         utils::Day::Day5,

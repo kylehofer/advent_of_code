@@ -1,0 +1,45 @@
+[package]
+name = "aoc2026"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+atoi = { version = "3.1.1", default-features = false }
+# no_std HashMap/HashSet for solutions: `use aoc2026::prelude::*;` re-exports them.
+hashbrown = "0.17"
+memchr = { version = "2.8.3", default-features = false }
+
+# Laptop only: std features of the shared deps (the Pico has no std).
+[target.'cfg(not(target_os = "none"))'.dependencies]
+atoi = { version = "3.1.1", features = ["std"] }
+memchr = { version = "2.8.3", features = ["std"] }
+
+# Pico 2 only. Building for the laptop (`./aoc.sh host 3`) leaves these out.
+[target.'cfg(target_os = "none")'.dependencies]
+rp235x-hal = { version = "0.4", features = ["rt", "critical-section-impl", "binary-info"] }
+cortex-m = "0.7"
+cortex-m-rt = "0.7"
+critical-section = "1.2"
+usb-device = "0.3"
+usbd-serial = "0.2"
+embedded-alloc = "0.7"
+
+# Laptop only: `./aoc.sh bench`.
+[target.'cfg(not(target_os = "none"))'.dev-dependencies]
+criterion = { version = "0.8", features = ["html_reports"] }
+
+[[bench]]
+name = "benchmarks"
+harness = false
+
+[profile.dev]
+# Unoptimised Rust is painfully slow (and stack hungry) on a microcontroller.
+opt-level = 1
+debug = 2
+
+[profile.release]
+codegen-units = 1
+debug = 2
+lto = "fat"
+opt-level = 3
+overflow-checks = false
