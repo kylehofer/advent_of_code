@@ -28,7 +28,7 @@ pub mod usb;
 #[cfg(target_os = "none")]
 pub use cortex_m_rt;
 #[cfg(target_os = "none")]
-pub use pico::{delay_us, now_us};
+pub use pico::{Instant, delay_us, now_us};
 #[cfg(target_os = "none")]
 pub use rp235x_hal as hal;
 
@@ -87,6 +87,23 @@ pub fn now_us() -> u64 {
         .get_or_init(std::time::Instant::now)
         .elapsed()
         .as_micros() as u64
+}
+
+/// A point in time, for measuring how long something took in nanoseconds.
+#[cfg(not(target_os = "none"))]
+#[derive(Clone, Copy)]
+pub struct Instant(std::time::Instant);
+
+#[cfg(not(target_os = "none"))]
+impl Instant {
+    pub fn now() -> Self {
+        Self(std::time::Instant::now())
+    }
+
+    /// Nanoseconds since `self`.
+    pub fn elapsed_ns(&self) -> u64 {
+        self.0.elapsed().as_nanos() as u64
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -177,7 +194,7 @@ static HEAP: TrackingAlloc<std::alloc::System> = TrackingAlloc::new(std::alloc::
 // ---------------------------------------------------------------------------
 
 /// Each part is re-run for about this long to benchmark it.
-const BENCH_BUDGET_US: u64 = 1_000_000;
+const BENCH_BUDGET_NS: u64 = 1_000_000_000;
 const BENCH_MAX_RUNS: u32 = 10_000;
 
 /// Prints both parts' answers for the example and the real input, then
@@ -203,27 +220,27 @@ pub fn execute_day<A: Display, B: Display>(
 fn solve<T: Display>(label: &str, input: &str, part: fn(&str) -> T) -> u64 {
     print!("{label}: ");
     let baseline = HEAP.reset_peak();
-    let start = now_us();
+    let start = Instant::now();
     let result = part(input);
-    let elapsed = now_us() - start;
+    let elapsed = start.elapsed_ns();
     // Only what the part itself allocated (the result included).
     let peak = HEAP.peak() - baseline;
-    println!("{result}   ({}, peak heap {} B)", Micros(elapsed), peak);
+    println!("{result}   ({}, peak heap {} B)", Nanos(elapsed), peak);
     elapsed
 }
 
-/// Re-runs a part for about [`BENCH_BUDGET_US`] and prints min/mean/max.
+/// Re-runs a part for about [`BENCH_BUDGET_NS`] and prints min/mean/max.
 /// Skipped when a single run already takes longer than that.
-fn bench<T>(label: &str, input: &str, part: fn(&str) -> T, first_run_us: u64) {
-    if first_run_us >= BENCH_BUDGET_US {
-        println!("{label}: skipped, one run takes {}", Micros(first_run_us));
+fn bench<T>(label: &str, input: &str, part: fn(&str) -> T, first_run_ns: u64) {
+    if first_run_ns >= BENCH_BUDGET_NS {
+        println!("{label}: skipped, one run takes {}", Nanos(first_run_ns));
         return;
     }
     let (mut runs, mut total, mut min, mut max) = (0u32, 0u64, u64::MAX, 0u64);
-    while runs < BENCH_MAX_RUNS && total < BENCH_BUDGET_US {
-        let start = now_us();
+    while runs < BENCH_MAX_RUNS && total < BENCH_BUDGET_NS {
+        let start = Instant::now();
         black_box(part(black_box(input)));
-        let elapsed = now_us() - start;
+        let elapsed = start.elapsed_ns();
         runs += 1;
         total += elapsed;
         min = min.min(elapsed);
@@ -231,25 +248,26 @@ fn bench<T>(label: &str, input: &str, part: fn(&str) -> T, first_run_us: u64) {
     }
     println!(
         "{label}: mean {}   min {}   max {}   ({runs} runs)",
-        Micros(total / u64::from(runs)),
-        Micros(min),
-        Micros(max)
+        Nanos(total / u64::from(runs)),
+        Nanos(min),
+        Nanos(max)
     );
 }
 
-/// Formats microseconds as `123 us`, `12.345 ms` or `1.234 s`.
-struct Micros(u64);
+/// Formats nanoseconds as `123 ns`, `12.345 us`, `12.345 ms` or `1.234 s`.
+struct Nanos(u64);
 
-impl Display for Micros {
+impl Display for Nanos {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        let us = self.0;
-        if us < 1_000 {
-            write!(f, "{us} us")
-        } else if us < 1_000_000 {
-            write!(f, "{}.{:03} ms", us / 1_000, us % 1_000)
-        } else {
-            write!(f, "{}.{:03} s", us / 1_000_000, (us / 1_000) % 1_000)
-        }
+        let ns = self.0;
+        let (unit, scale) = match ns {
+            0..1_000 => return write!(f, "{ns} ns"),
+            1_000..1_000_000 => ("us", 1_000),
+            1_000_000..1_000_000_000 => ("ms", 1_000_000),
+            _ => ("s", 1_000_000_000),
+        };
+        let thousandths = scale / 1_000;
+        write!(f, "{}.{:03} {unit}", ns / scale, ns % scale / thousandths)
     }
 }
 
