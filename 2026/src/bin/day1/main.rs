@@ -8,7 +8,7 @@ use memchr::memchr;
 
 aoc2026::aoc_main!(include_str!("test"), include_str!("input"), part1, part2);
 
-fn part1(input: &str) -> u64 {
+pub fn part1(input: &str) -> u64 {
     let bytes = input.as_bytes();
 
     let max_size = memchr(b'\n', bytes).unwrap_or(input.len());
@@ -83,7 +83,7 @@ fn part1(input: &str) -> u64 {
     largest_array.into_iter().fold(1, |acc, e| acc * e.1)
 }
 
-fn part2(input: &str) -> u64 {
+pub fn part2(input: &str) -> u64 {
     let bytes = input.as_bytes();
 
     let max_size = memchr(b'\n', bytes).unwrap_or(input.len());

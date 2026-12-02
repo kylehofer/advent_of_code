@@ -2,7 +2,7 @@
 //! for panics and faults.
 
 use core::fmt::{self, Write as _};
-use core::sync::atomic::{AtomicBool, Ordering};
+use core::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 
 use crate::{HEAP, hal, println, usb};
 
@@ -80,6 +80,48 @@ pub fn now_us() -> u64 {
     }
 }
 
+/// System clock in Hz, for turning cycle counts into nanoseconds.
+static SYS_HZ: AtomicU32 = AtomicU32::new(150_000_000);
+
+/// Starts the Cortex-M33 cycle counter (DWT CYCCNT), used for sub-microsecond
+/// timing.
+fn init_cycle_counter(sys_hz: u32) {
+    SYS_HZ.store(sys_hz, Ordering::Relaxed);
+    let mut cp = cortex_m::Peripherals::take().unwrap();
+    cp.DCB.enable_trace();
+    cp.DWT.enable_cycle_counter();
+}
+
+/// A point in time, read from both TIMER0 (µs, never wraps) and the cycle
+/// counter (one tick per system clock cycle, wraps every 2^32 cycles: about
+/// 28 s at 150 MHz).
+#[derive(Clone, Copy)]
+pub struct Instant {
+    us: u64,
+    cycles: u32,
+}
+
+impl Instant {
+    pub fn now() -> Self {
+        let us = now_us();
+        let cycles = cortex_m::peripheral::DWT::cycle_count();
+        Self { us, cycles }
+    }
+
+    /// Nanoseconds since `self`: cycle accurate for anything under 10 s, and
+    /// from TIMER0 (µs resolution) past that, where the cycle counter may
+    /// have wrapped.
+    pub fn elapsed_ns(&self) -> u64 {
+        let cycles = cortex_m::peripheral::DWT::cycle_count().wrapping_sub(self.cycles);
+        let us = now_us() - self.us;
+        if us < 10_000_000 {
+            u64::from(cycles) * 1_000_000_000 / u64::from(SYS_HZ.load(Ordering::Relaxed))
+        } else {
+            us * 1_000
+        }
+    }
+}
+
 pub fn delay_us(us: u64) {
     let start = now_us();
     while now_us() - start < us {}
@@ -134,6 +176,7 @@ pub fn run<A: fmt::Display, B: fmt::Display>(
     )
     .unwrap();
     let sys_mhz = hal::Clock::freq(&clocks.system_clock).to_MHz();
+    init_cycle_counter(hal::Clock::freq(&clocks.system_clock).to_Hz());
     let _timer = hal::Timer::new_timer0(pac.TIMER0, &mut pac.RESETS, &clocks);
     usb::init(hal::usb::UsbBus::new(
         pac.USB,
