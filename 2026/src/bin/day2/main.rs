@@ -51,23 +51,22 @@ pub fn part2(input: &str) -> u64 {
      * So you reverse your check and start with seeing if you had any o's, then you remove 5 from your total
      * It doesn't matter if there were any other colours as you need to traverse all the colours to get to o
      */
-    let has_o = memchr(b'o', bytes).unwrap_or(0);
-    let has_y = memchr(b'y', bytes).unwrap_or(0);
-    let has_g = memchr(b'g', bytes).unwrap_or(0);
-    let has_b = memchr(b'b', bytes).unwrap_or(0);
-    let has_v = memchr(b'v', bytes).unwrap_or(0);
-
     let mut total = (bytes.len() * 6) as u64;
 
-    if has_o > 0 {
+    if memchr(b'o', bytes).unwrap_or(0) > 0 {
+        // has o
         total -= 5;
-    } else if has_y > 0 {
+    } else if memchr(b'y', bytes).unwrap_or(0) > 0 {
+        // has y
         total -= 4;
-    } else if has_g > 0 {
+    } else if memchr(b'g', bytes).unwrap_or(0) > 0 {
+        // has g
         total -= 3;
-    } else if has_b > 0 {
+    } else if memchr(b'b', bytes).unwrap_or(0) > 0 {
+        // has b
         total -= 2;
-    } else if has_v > 0 {
+    } else if memchr(b'v', bytes).unwrap_or(0) > 0 {
+        // has v
         total -= 1;
     }
 
