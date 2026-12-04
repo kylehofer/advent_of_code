@@ -3,7 +3,7 @@
 
 #[allow(unused_imports)]
 use aoc2026::prelude::*;
-use aoc2026::{oneline, oneline_size};
+use aoc2026::{for_each_line, oneline, oneline_size};
 
 aoc2026::aoc_main!(include_str!("test"), include_str!("input"), part1, part2);
 
@@ -11,15 +11,17 @@ aoc2026::aoc_main!(include_str!("test"), include_str!("input"), part1, part2);
 fn check_combination(source: &[u8], end: usize) -> bool {
     for source_index in 0..end {
         let mut value = source[source_index];
-
-        for index in ((source_index + end)..source.len()).step_by(end) {
-            if value != source[index] && source[index] != b'?' {
+        let mut index = source_index + end;
+        while index < source.len() {
+            let compare = source[index];
+            if value != compare && compare != b'?' {
                 if value != b'?' {
                     return false;
                 } else {
                     value = source[index];
                 }
             }
+            index += end;
         }
     }
     true
@@ -28,8 +30,7 @@ fn check_combination(source: &[u8], end: usize) -> bool {
 pub fn part1(input: &str) -> u64 {
     let mut total = 0;
 
-    for line in input.lines() {
-        let bytes = line.as_bytes();
+    for_each_line(input, |bytes| {
         let size = bytes.len();
 
         for index in 0..size {
@@ -38,7 +39,7 @@ pub fn part1(input: &str) -> u64 {
                 break;
             }
         }
-    }
+    });
 
     total
 }
@@ -80,17 +81,17 @@ mod tests {
 
     #[test]
     fn part2_example() {
-        assert_eq!(part2(TEST), 0);
+        assert_eq!(part2(TEST), 29);
     }
 
-    // // Fill in once your answers are accepted, so refactors can't break them.
-    // #[test]
-    // fn part1_input() {
-    //     assert_eq!(part1(INPUT), 0);
-    // }
+    // Fill in once your answers are accepted, so refactors can't break them.
+    #[test]
+    fn part1_input() {
+        assert_eq!(part1(INPUT), 7909);
+    }
 
-    // #[test]
-    // fn part2_input() {
-    //     assert_eq!(part2(INPUT), 0);
-    // }
+    #[test]
+    fn part2_input() {
+        assert_eq!(part2(INPUT), 1989);
+    }
 }
