@@ -13,17 +13,20 @@ pub fn part1(input: &str) -> u64 {
     let mut current = 0;
     let mut total: u64 = 0;
 
+    const LOOKUP_TABLE: [i32; (b'y' as usize) + 1]  = {
+        let mut buffer = [0; (b'y' as usize) + 1];
+        buffer[b'r' as usize] = 0;
+        buffer[b'o' as usize] = 1;
+        buffer[b'y' as usize] = 2;
+        buffer[b'g' as usize] = 3;
+        buffer[b'b' as usize] = 4;
+        buffer[b'v' as usize] = 5;
+        buffer
+    };
+
     for &byte in bytes {
         //roygbv
-        let next = match byte {
-            b'r' => 0,
-            b'o' => 1,
-            b'y' => 2,
-            b'g' => 3,
-            b'b' => 4,
-            b'v' => 5,
-            _ => return total,
-        };
+        let next = LOOKUP_TABLE[byte as usize];
         let difference = next - current;
         // Branchless check for allowing the loop back
         let calced = (difference + (6 * (difference <= 0) as i32)) as u64;

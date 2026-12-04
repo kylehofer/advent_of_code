@@ -1,80 +1,87 @@
 #![cfg_attr(target_os = "none", no_std)]
 #![cfg_attr(target_os = "none", no_main)]
 
-use aoc2026::find_first;
 #[allow(unused_imports)]
 use aoc2026::prelude::*;
+use aoc2026::{find_first, swar4};
 
 aoc2026::aoc_main!(include_str!("test"), include_str!("input"), part1, part2);
+
+/**
+ * Fast loading 1-SWAR_SIZE digit numbers using wanna be simd
+ */
+#[inline(always)]
+pub fn part1_process(
+    current: usize,
+    smallest: u64,
+    largest_array: &mut [(u64, u64); 3],
+    numbers: &mut [u64],
+) -> u64 {
+    numbers[current] += 1;
+    let count = numbers[current];
+    let last = current as u64;
+
+    if count > smallest {
+        let index = largest_array.iter().position(|&x| x.1 == last);
+        if let Some(index) = index {
+            largest_array[index] = (count, last);
+            if index > 0 && largest_array[index - 1].0 < count {
+                largest_array.swap(index, index - 1);
+            }
+        } else {
+            let index = largest_array.iter().position(|&x| x.0 < count);
+
+            if let Some(index) = index {
+                if index < 2 {
+                    largest_array[index..3].rotate_right(1);
+                }
+                largest_array[index] = (count, last);
+            }
+        }
+        return largest_array[2].0;
+    }
+    smallest
+}
+
+const SWAR_SIZE: usize = 4;
+const BYTE_BITS: usize = 8;
 
 pub fn part1(input: &str) -> u64 {
     let bytes = input.as_bytes();
 
-    let max_size = find_first(b'\n', bytes).unwrap_or(input.len());
+    let max_size: usize = find_first(b'\n', bytes).unwrap_or(input.len());
     let mut numbers: Vec<u64> = vec![0; 10_usize.pow(max_size as u32)];
 
-    let mut largest_array: Vec<(u64, u64)> = vec![(u64::MIN, 0); 3];
+    let mut largest_array = [(u64::MIN, 0); 3];
 
     let mut smallest = u64::MIN;
 
-    let mut current: usize = 0;
-    let mut has_digits = false;
+    let mut start = 0;
+    let step = max_size + 1;
+    let bit_shift = ((SWAR_SIZE - max_size) * BYTE_BITS) as u32;
+    while start + SWAR_SIZE <= bytes.len() {
+        let raw = u32::from_le_bytes(bytes[start..start + SWAR_SIZE].try_into().unwrap());
 
-    for &byte in bytes {
-        if byte.is_ascii_digit() {
-            current = current * 10 + (byte - b'0') as usize;
-            has_digits = true;
-        } else if byte == b'\n' && has_digits {
-            numbers[current] += 1;
-            let count = numbers[current];
-            let last = current as u64;
+        smallest = part1_process(
+            swar4(raw, bit_shift) as usize,
+            smallest,
+            &mut largest_array,
+            &mut numbers,
+        );
 
-            if count > smallest {
-                let index = largest_array.iter().position(|&x| x.1 == last);
-                if let Some(index) = index {
-                    largest_array[index] = (count, last);
-                    if index > 0 && largest_array[index - 1].0 < count {
-                        largest_array.swap(index, index - 1);
-                    }
-                } else {
-                    let index = largest_array.iter().position(|&x| x.0 < count);
-
-                    if let Some(index) = index {
-                        if index < 2 {
-                            largest_array[index..3].rotate_right(1);
-                        }
-                        largest_array[index] = (count, last);
-                    }
-                }
-                smallest = largest_array[2].0;
-            }
-
-            current = 0;
-            has_digits = false;
-        }
+        start += step;
     }
 
-    // Push the last number if the file didn't end with a trailing newline
-    if has_digits {
-        numbers[current] += 1;
-        let count = numbers[current];
-        let last = current as u64;
+    if start + max_size <= bytes.len() {
+        let mut remaining_buffer = [0u8; SWAR_SIZE];
+        remaining_buffer[..max_size].copy_from_slice(&bytes[start..start + max_size]);
 
-        if count > smallest {
-            let index = largest_array.iter().position(|&x| x.1 == last);
-            if let Some(index) = index {
-                largest_array[index] = (count, last);
-            } else {
-                let index = largest_array.iter().position(|&x| x.0 < count);
-
-                if let Some(index) = index {
-                    if index < 2 {
-                        largest_array[index..3].rotate_right(1);
-                    }
-                    largest_array[index] = (count, last);
-                }
-            }
-        }
+        part1_process(
+            swar4(u32::from_le_bytes(remaining_buffer), bit_shift) as usize,
+            smallest,
+            &mut largest_array,
+            &mut numbers,
+        );
     }
 
     largest_array.into_iter().fold(1, |acc, e| acc * e.1)
@@ -85,23 +92,24 @@ pub fn part2(input: &str) -> u64 {
 
     let max_size = find_first(b'\n', bytes).unwrap_or(input.len());
     let mut numbers: Vec<u64> = vec![0; 10_usize.pow(max_size as u32)];
-    let mut current: usize = 0;
-    let mut has_digits = false;
 
-    for &byte in bytes {
-        if byte.is_ascii_digit() {
-            current = current * 10 + (byte - b'0') as usize;
-            has_digits = true;
-        } else if byte == b'\n' && has_digits {
-            numbers[current] += 1;
+    let mut start = 0;
+    let step = max_size + 1;
+    let bit_shift = ((SWAR_SIZE - max_size) * BYTE_BITS) as u32;
 
-            current = 0;
-            has_digits = false;
-        }
+    while start + SWAR_SIZE <= bytes.len() {
+        numbers[swar4(
+            u32::from_le_bytes(bytes[start..start + SWAR_SIZE].try_into().unwrap()),
+            bit_shift,
+        ) as usize] += 1;
+        start += step;
     }
 
-    if has_digits {
-        numbers[current] += 1;
+    if start + max_size <= bytes.len() {
+        let mut remaining_buffer = [0u8; SWAR_SIZE];
+        remaining_buffer[..max_size].copy_from_slice(&bytes[start..start + max_size]);
+
+        numbers[swar4(u32::from_le_bytes(remaining_buffer), bit_shift) as usize] += 1;
     }
 
     let mut indexed: Vec<_> = numbers
@@ -113,7 +121,7 @@ pub fn part2(input: &str) -> u64 {
     indexed.sort_by_key(|&(_index, count)| count);
 
     indexed[0..3]
-        .into_iter()
+        .iter()
         .fold(1, |acc, &(index, _count)| acc * index as u64)
 }
 

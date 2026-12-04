@@ -379,3 +379,49 @@ pub fn read_chars_iter(character: u8, data: &[u8]) -> impl Iterator<Item = usize
 pub fn find_first(character: u8, data: &[u8]) -> Option<usize> {
     data.iter().position(|&byte| byte == character)
 }
+
+/**
+ * Fast loading 1-4 digit numbers using wanna be simd
+ */
+#[inline(always)]
+pub fn swar4(raw: u32, shift: u32) -> u32 {
+    // Converts ASCII to digits, and then shift out results we don't want
+    // For example a 3 digit number we will shift 1 to omit the upper value
+    // Bytes are LE, hence why a left shift
+    let mut value = (raw ^ 0x3030_3030) << shift;
+    // We multiply our lanes by 10 to convert our number into it's correct
+    // power of 10. Then we add our original value shifted 8 bits across
+    // That gives us 2 lanes where they are a * 10 + b
+    value = value.wrapping_mul(10) + (value >> 8);
+    // Combining are remaining paired lanes to get our final number
+    ((value & 0x00FF_00FF).wrapping_mul(0x0064_0001)) >> 16
+}
+
+
+pub const fn oneline_size(input: &str) -> usize {
+    let bytes = input.as_bytes();
+    let mut index = 0;
+    let mut len = 0;
+    while index < bytes.len() {
+        if bytes[index] != b'\n' && bytes[index] != b'\r' {
+            len += 1;
+        }
+        index += 1;
+    }
+    len
+}
+
+pub const fn oneline<const N: usize>(input: &str) -> [u8; N] {
+    let bytes = input.as_bytes();
+    let mut out = [0u8; N];
+    let mut index_in = 0;
+    let mut index_out = 0;
+    while index_in < bytes.len() {
+        if bytes[index_in] != b'\n' && bytes[index_in] != b'\r' {
+            out[index_out] = bytes[index_in];
+            index_out += 1;
+        }
+        index_in += 1;
+    }
+    out
+}
