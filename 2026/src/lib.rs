@@ -397,7 +397,6 @@ pub fn swar4(raw: u32, shift: u32) -> u32 {
     ((value & 0x00FF_00FF).wrapping_mul(0x0064_0001)) >> 16
 }
 
-
 pub const fn oneline_size(input: &str) -> usize {
     let bytes = input.as_bytes();
     let mut index = 0;
@@ -424,4 +423,22 @@ pub const fn oneline<const N: usize>(input: &str) -> [u8; N] {
         index_in += 1;
     }
     out
+}
+
+/**
+ * Helper function to replace .lines() on inputs with small lines (less than 16 characters)
+ */
+#[inline(always)]
+pub fn for_each_line<F: FnMut(&[u8])>(input: &str, mut callback: F) {
+    let byte = input.as_bytes();
+    let mut start = 0;
+    for index in 0..byte.len() {
+        if byte[index] == b'\n' {
+            callback(&byte[start..index]);
+            start = index + 1;
+        }
+    }
+    if start < byte.len() {
+        callback(&byte[start..]);
+    }
 }
