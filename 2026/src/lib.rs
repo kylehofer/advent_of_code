@@ -5,8 +5,8 @@
 //!
 //! * the Pico 2 (`no_std`): results and benchmarks go to USB serial, see
 //!   [`pico`];
-//! * the laptop (`std`): results and benchmarks go to stdout, and the day
-//!   can be unit tested and benchmarked with criterion.
+//! * the laptop (`std`): results and a quick benchmark go to stdout, and
+//!   the day can be unit tested and benchmarked with criterion.
 
 #![cfg_attr(target_os = "none", no_std)]
 
@@ -192,9 +192,18 @@ static HEAP: TrackingAlloc<std::alloc::System> = TrackingAlloc::new(std::alloc::
 // Running and benchmarking a day
 // ---------------------------------------------------------------------------
 
-/// Each part is re-run for about this long to benchmark it.
+/// Each part is re-run for about this long to benchmark it, or until it
+/// has run `BENCH_MAX_RUNS` times. The laptop gets a quick benchmark
+/// (criterion via `./aoc.sh bench` is the thorough one); the Pico has
+/// nothing else, so it runs for longer with no cap.
+#[cfg(target_os = "none")]
+const BENCH_BUDGET_NS: u64 = 2_000_000_000;
+#[cfg(target_os = "none")]
+const BENCH_MAX_RUNS: u64 = u64::MAX;
+#[cfg(not(target_os = "none"))]
 const BENCH_BUDGET_NS: u64 = 1_000_000_000;
-const BENCH_MAX_RUNS: u32 = 10_000;
+#[cfg(not(target_os = "none"))]
+const BENCH_MAX_RUNS: u64 = 10_000;
 
 /// Prints both parts' answers for the example and the real input, then
 /// benchmarks both parts on the real input.
@@ -228,28 +237,41 @@ fn solve<T: Display>(label: &str, input: &str, part: fn(&str) -> T) -> u64 {
     elapsed
 }
 
-/// Re-runs a part for about [`BENCH_BUDGET_NS`] and prints min/mean/max.
-/// Skipped when a single run already takes longer than that.
+/// Re-runs a part for about [`BENCH_BUDGET_NS`] (at most [`BENCH_MAX_RUNS`]
+/// times) and prints mean/min/max/sd. Skipped when a single run already
+/// takes longer than that.
 fn bench<T>(label: &str, input: &str, part: fn(&str) -> T, first_run_ns: u64) {
     if first_run_ns >= BENCH_BUDGET_NS {
         println!("{label}: skipped, one run takes {}", Nanos(first_run_ns));
         return;
     }
-    let (mut runs, mut total, mut min, mut max) = (0u32, 0u64, u64::MAX, 0u64);
+    let (mut runs, mut total, mut min, mut max) = (0u64, 0u64, u64::MAX, 0u64);
+    let mut total_sq = 0u128;
     while runs < BENCH_MAX_RUNS && total < BENCH_BUDGET_NS {
         let start = Instant::now();
         black_box(part(black_box(input)));
         let elapsed = start.elapsed_ns();
         runs += 1;
         total += elapsed;
+        total_sq += u128::from(elapsed) * u128::from(elapsed);
         min = min.min(elapsed);
         max = max.max(elapsed);
     }
+    // Sample standard deviation; tools/pico_run.py uses it to compare runs.
+    let sd = if runs > 1 {
+        let (n, sum) = (u128::from(runs), u128::from(total));
+        let variance = total_sq.saturating_sub(sum * sum / n) / (n - 1);
+        variance.isqrt() as u64
+    } else {
+        0
+    };
+    // tools/pico_run.py parses this line: keep its format in step.
     println!(
-        "{label}: mean {}   min {}   max {}   ({runs} runs)",
-        Nanos(total / u64::from(runs)),
+        "{label}: mean {}   min {}   max {}   sd {}   ({runs} runs)",
+        Nanos(total / runs),
         Nanos(min),
-        Nanos(max)
+        Nanos(max),
+        Nanos(sd)
     );
 }
 

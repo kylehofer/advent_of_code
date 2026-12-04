@@ -16,8 +16,11 @@ builds `no_std` for the Pico 2 or with `std` for the laptop.
 ```
 
 Every run (Pico or laptop) prints each part's answer for `test` and `input`
-with its time and peak heap use, then benchmarks both parts on `input` for
-about a second each (mean/min/max). `./aoc.sh flash 3` is the same as
+with its time and peak heap use, then benchmarks both parts on `input`
+(mean/min/max/sd): about two seconds each on the Pico, and on the laptop a
+quick one of up to a second or 10,000 runs. `flash` and `watch` show the Pico
+benchmark criterion-style, with the change since that day's last run (kept in
+`target/pico-bench/`); `./aoc.sh bench` is criterion itself. `./aoc.sh flash 3` is the same as
 `cargo run --release --bin day3`; it exits once the report is printed.
 
 Other Pico commands: `./aoc.sh watch` (rerun what's on the board and print
