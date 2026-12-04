@@ -3,15 +3,15 @@
 
 #[allow(unused_imports)]
 use aoc2026::prelude::*;
-use memchr::memchr;
-use memchr::memchr_iter;
+use aoc2026::{find_first, read_chars_iter};
+
 aoc2026::aoc_main!(include_str!("test"), include_str!("input"), part1, part2);
 
 pub fn part1(input: &str) -> u64 {
     let bytes = input.as_bytes();
     let total_length = bytes.len();
 
-    let line_width = memchr(b'\n', bytes).unwrap_or(0) + 1;
+    let line_width = find_first(b'\n', bytes).unwrap_or(0) + 1;
     // It's a square
     let lines = line_width - 1;
 
@@ -27,7 +27,7 @@ pub fn part1(input: &str) -> u64 {
         let line = &bytes[start..end];
 
         line_buffer.clear();
-        line_buffer.extend(memchr_iter(b'#', line));
+        line_buffer.extend(read_chars_iter(b'#', line));
 
         line_buffer.iter().enumerate().for_each(|(index, &first)| {
             for &second in &line_buffer[index + 1..] {
@@ -50,7 +50,8 @@ pub fn part2(input: &str) -> u64 {
     let bytes = input.as_bytes();
     let total_length = bytes.len();
 
-    let line_width = memchr(b'\n', bytes).unwrap_or(0) + 1;
+    let line_width = find_first(b'\n', bytes).unwrap_or(0) + 1;
+
     // It's a square
     let lines = line_width - 1;
 
@@ -66,7 +67,7 @@ pub fn part2(input: &str) -> u64 {
         let line = &bytes[start..end];
 
         line_buffer.clear();
-        line_buffer.extend(memchr_iter(b'#', line));
+        line_buffer.extend(read_chars_iter(b'#', line));
 
         line_buffer.iter().enumerate().for_each(|(index, &first)| {
             if first == (lines - 1) {

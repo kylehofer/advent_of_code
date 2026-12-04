@@ -42,7 +42,6 @@ pub mod prelude {
     pub use alloc::string::{String, ToString};
     pub use alloc::vec;
     pub use alloc::vec::Vec;
-    pub use hashbrown::{HashMap, HashSet};
 }
 
 // ---------------------------------------------------------------------------
@@ -342,8 +341,19 @@ where
     T: BitXorAssign + Copy + PartialEq,
 {
     if a != b {
-        *a ^= *b;
-        *b ^= *a;
-        *a ^= *b;
+        core::mem::swap(a, b)
     }
+}
+
+#[inline]
+pub fn read_chars_iter(character: u8, data: &[u8]) -> impl Iterator<Item = usize> + '_ {
+    data.iter()
+        .enumerate()
+        .filter(move |&(_, &byte)| byte == character)
+        .map(|(index, _)| index)
+}
+
+#[inline]
+pub fn find_first(character: u8, data: &[u8]) -> Option<usize> {
+    data.iter().position(|&byte| byte == character)
 }

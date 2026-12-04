@@ -4,9 +4,8 @@
 #[allow(unused_imports)]
 use aoc2026::prelude::*;
 
-use memchr::memchr;
-
 aoc2026::aoc_main!(include_str!("test"), include_str!("input"), part1, part2);
+use aoc2026::find_first;
 
 pub fn part1(input: &str) -> u64 {
     let bytes = input.as_bytes();
@@ -53,19 +52,19 @@ pub fn part2(input: &str) -> u64 {
      */
     let mut total = (bytes.len() * 6) as u64;
 
-    if memchr(b'o', bytes).unwrap_or(0) > 0 {
+    if find_first(b'o', bytes).unwrap_or(0) > 0 {
         // has o
         total -= 5;
-    } else if memchr(b'y', bytes).unwrap_or(0) > 0 {
+    } else if find_first(b'y', bytes).unwrap_or(0) > 0 {
         // has y
         total -= 4;
-    } else if memchr(b'g', bytes).unwrap_or(0) > 0 {
+    } else if find_first(b'g', bytes).unwrap_or(0) > 0 {
         // has g
         total -= 3;
-    } else if memchr(b'b', bytes).unwrap_or(0) > 0 {
+    } else if find_first(b'b', bytes).unwrap_or(0) > 0 {
         // has b
         total -= 2;
-    } else if memchr(b'v', bytes).unwrap_or(0) > 0 {
+    } else if find_first(b'v', bytes).unwrap_or(0) > 0 {
         // has v
         total -= 1;
     }

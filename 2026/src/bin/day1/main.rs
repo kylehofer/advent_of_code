@@ -1,17 +1,16 @@
 #![cfg_attr(target_os = "none", no_std)]
 #![cfg_attr(target_os = "none", no_main)]
 
+use aoc2026::find_first;
 #[allow(unused_imports)]
 use aoc2026::prelude::*;
-use aoc2026::xor_swap;
-use memchr::memchr;
 
 aoc2026::aoc_main!(include_str!("test"), include_str!("input"), part1, part2);
 
 pub fn part1(input: &str) -> u64 {
     let bytes = input.as_bytes();
 
-    let max_size = memchr(b'\n', bytes).unwrap_or(input.len());
+    let max_size = find_first(b'\n', bytes).unwrap_or(input.len());
     let mut numbers: Vec<u64> = vec![0; 10_usize.pow(max_size as u32)];
 
     let mut largest_array: Vec<(u64, u64)> = vec![(u64::MIN, 0); 3];
@@ -25,35 +24,33 @@ pub fn part1(input: &str) -> u64 {
         if byte.is_ascii_digit() {
             current = current * 10 + (byte - b'0') as usize;
             has_digits = true;
-        } else if byte == b'\n' {
-            if has_digits {
-                numbers[current] += 1;
-                let count = numbers[current];
-                let last = current as u64;
+        } else if byte == b'\n' && has_digits {
+            numbers[current] += 1;
+            let count = numbers[current];
+            let last = current as u64;
 
-                if count > smallest {
-                    let index = largest_array.iter().position(|&x| x.1 == last);
-                    if let Some(index) = index {
-                        largest_array[index] = (count, last);
-                        if index > 0 && largest_array[index - 1].0 < count {
-                            largest_array.swap(index, index - 1);
-                        }
-                    } else {
-                        let index = largest_array.iter().position(|&x| x.0 < count);
-
-                        if let Some(index) = index {
-                            if index < 2 {
-                                largest_array[index..3].rotate_right(1);
-                            }
-                            largest_array[index] = (count, last);
-                        }
+            if count > smallest {
+                let index = largest_array.iter().position(|&x| x.1 == last);
+                if let Some(index) = index {
+                    largest_array[index] = (count, last);
+                    if index > 0 && largest_array[index - 1].0 < count {
+                        largest_array.swap(index, index - 1);
                     }
-                    smallest = largest_array[2].0;
-                }
+                } else {
+                    let index = largest_array.iter().position(|&x| x.0 < count);
 
-                current = 0;
-                has_digits = false;
+                    if let Some(index) = index {
+                        if index < 2 {
+                            largest_array[index..3].rotate_right(1);
+                        }
+                        largest_array[index] = (count, last);
+                    }
+                }
+                smallest = largest_array[2].0;
             }
+
+            current = 0;
+            has_digits = false;
         }
     }
 
@@ -86,7 +83,7 @@ pub fn part1(input: &str) -> u64 {
 pub fn part2(input: &str) -> u64 {
     let bytes = input.as_bytes();
 
-    let max_size = memchr(b'\n', bytes).unwrap_or(input.len());
+    let max_size = find_first(b'\n', bytes).unwrap_or(input.len());
     let mut numbers: Vec<u64> = vec![0; 10_usize.pow(max_size as u32)];
     let mut current: usize = 0;
     let mut has_digits = false;
@@ -95,13 +92,11 @@ pub fn part2(input: &str) -> u64 {
         if byte.is_ascii_digit() {
             current = current * 10 + (byte - b'0') as usize;
             has_digits = true;
-        } else if byte == b'\n' {
-            if has_digits {
-                numbers[current] += 1;
+        } else if byte == b'\n' && has_digits {
+            numbers[current] += 1;
 
-                current = 0;
-                has_digits = false;
-            }
+            current = 0;
+            has_digits = false;
         }
     }
 
