@@ -4,7 +4,8 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
-
+# no_std HashMap/HashSet for solutions: `use aoc2026::prelude::*;` re-exports them.
+hashbrown = "0.17"
 
 # Laptop only: std features of the shared deps (the Pico has no std).
 [target.'cfg(not(target_os = "none"))'.dependencies]

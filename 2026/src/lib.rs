@@ -15,7 +15,8 @@ extern crate alloc;
 use core::alloc::{GlobalAlloc, Layout};
 use core::fmt::{self, Display};
 use core::hint::black_box;
-use core::ops::BitXorAssign;
+use core::ops::{Add, BitXorAssign, Mul};
+use core::str::Chars;
 use core::sync::atomic::{AtomicUsize, Ordering};
 
 #[cfg(target_os = "none")]
@@ -42,6 +43,7 @@ pub mod prelude {
     pub use alloc::string::{String, ToString};
     pub use alloc::vec;
     pub use alloc::vec::Vec;
+    pub use hashbrown::{HashMap, HashSet};
 }
 
 // ---------------------------------------------------------------------------
@@ -441,4 +443,25 @@ pub fn for_each_line<F: FnMut(&[u8])>(input: &str, mut callback: F) {
     if start < byte.len() {
         callback(&byte[start..]);
     }
+}
+
+pub fn read_until_integer<T>(input: &mut Chars<'_>, out: &mut T) -> char
+where
+    T: Mul<Output = T> + Add<Output = T> + From<u8> + Copy,
+{
+    let mut has_int = false;
+    for c in input {
+        match c {
+            '0'..='9' => {
+                has_int = true;
+                *out = (*out * T::from(10)) + T::from(c as u8 - b'0');
+            }
+            _ => {
+                if has_int {
+                    return c;
+                }
+            }
+        }
+    }
+    '\0'
 }

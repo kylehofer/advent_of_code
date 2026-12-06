@@ -34,13 +34,13 @@ mod tests {
     }
 
     // Fill in once your answers are accepted, so refactors can't break them.
-    #[test]
-    fn part1_input() {
-        assert_eq!(part1(INPUT), 0);
-    }
+    // #[test]
+    // fn part1_input() {
+    //     assert_eq!(part1(INPUT), 0);
+    // }
 
-    #[test]
-    fn part2_input() {
-        assert_eq!(part2(INPUT), 0);
-    }
+    // #[test]
+    // fn part2_input() {
+    //     assert_eq!(part2(INPUT), 0);
+    // }
 }
