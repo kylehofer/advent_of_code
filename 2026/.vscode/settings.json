@@ -3,5 +3,8 @@
         "editor.defaultFormatter": "rust-lang.rust-analyzer",
         "editor.formatOnSave": true
     },
+    // .cargo/config.toml defaults to the Pico (no_std) target, where tests,
+    // benches and criterion can't build. Lint for the laptop instead.
+    "rust-analyzer.cargo.target": "x86_64-unknown-linux-gnu",
     "rust-analyzer.check.command": "clippy"
 }

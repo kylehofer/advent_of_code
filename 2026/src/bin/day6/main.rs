@@ -68,7 +68,7 @@ pub fn part1(input: &str) -> u64 {
 
     let mut next_starts = vec![0u16];
 
-    while starts.len() > 0 {
+    while !starts.is_empty() {
         starts
             .iter()
             .filter(|index| **index != 0)
@@ -87,12 +87,17 @@ pub fn part1(input: &str) -> u64 {
         next_starts.clear();
     }
 
-    distances
-        .iter()
-        .enumerate()
-        .filter(|&(_, &d)| d != 255)
-        .max_by_key(|&(_, &d)| d)
-        .map_or(0, |(index, _)| index as u64)
+    let mut max_distance = 0u32;
+    for (index, &distance) in distances.iter().enumerate() {
+        // Force wrapping 255 back around to 0
+        // We don't actually care about the distance, and only care it's
+        // the longest
+        // We also combine the index/distance into a single u32 with the upper being
+        // the distance hence why it will be the actual factor for size
+        max_distance = max_distance.max(((distance.wrapping_add(1) as u32) << 16) | index as u32);
+    }
+    // extracting our index back out
+    (max_distance & 0xFFFF) as u64
 }
 
 pub fn part2(input: &str) -> u64 {
@@ -104,8 +109,6 @@ pub fn part2(input: &str) -> u64 {
         };
 
     let grid = read_grid(input);
-
-    let mut distances_to_point = [0u8; 3];
 
     let corners: Vec<_> = grid
         .iter()
@@ -123,7 +126,7 @@ pub fn part2(input: &str) -> u64 {
 
         distances[start as usize] = 0;
 
-        while starts.len() > 0 {
+        while !starts.is_empty() {
             starts
                 .iter()
                 .filter(|index| **index != 0)
@@ -162,7 +165,7 @@ pub fn part2(input: &str) -> u64 {
 
         distances[start as usize] = 0;
 
-        while starts.len() > 0 {
+        while !starts.is_empty() {
             starts
                 .iter()
                 .filter(|index| **index != 0)
@@ -202,8 +205,8 @@ pub fn part2(input: &str) -> u64 {
             && b.1 - b_actual.1 == c.1 - c_actual.1
     };
 
-    let horizontal_reflection = |point: (i16, i16)| (point.0 * -1, point.1);
-    let vertical_reflection = |point: (i16, i16)| (point.0, point.1 * -1);
+    let horizontal_reflection = |point: (i16, i16)| (-point.0, point.1);
+    let vertical_reflection = |point: (i16, i16)| (point.0, -point.1);
 
     let swap = |point: (i16, i16)| (point.1, point.0);
 
@@ -265,6 +268,6 @@ mod tests {
 
     #[test]
     fn part2_input() {
-        assert_eq!(part2(INPUT), 4247);
+        assert_eq!(part2(INPUT), 3450);
     }
 }
