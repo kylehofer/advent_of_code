@@ -15,7 +15,7 @@ extern crate alloc;
 use core::alloc::{GlobalAlloc, Layout};
 use core::fmt::{self, Display};
 use core::hint::black_box;
-use core::ops::{Add, BitXorAssign, Mul};
+use core::ops::{Add, BitXorAssign, Mul, Neg};
 use core::str::Chars;
 use core::sync::atomic::{AtomicUsize, Ordering};
 
@@ -462,6 +462,37 @@ where
                 }
             }
         }
+    }
+    '\0'
+}
+
+pub fn read_until_signed_integer<T>(input: &mut Chars<'_>, out: &mut T) -> char
+where
+    T: Mul<Output = T> + Add<Output = T> + From<u8> + Copy + Neg<Output = T>,
+{
+    let mut has_int = false;
+    let mut negative = false;
+    for c in input {
+        match c {
+            '0'..='9' => {
+                has_int = true;
+                *out = (*out * T::from(10)) + T::from(c as u8 - b'0');
+            }
+            '-' if !has_int => negative = true,
+            _ => {
+                if has_int {
+                    if negative {
+                        *out = -*out;
+                    }
+                    return c;
+                }
+                // Only a '-' directly before the digits counts as a sign
+                negative = false;
+            }
+        }
+    }
+    if has_int && negative {
+        *out = -*out;
     }
     '\0'
 }
