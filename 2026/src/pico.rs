@@ -153,7 +153,7 @@ const END_MARKER: &str = "[r] run again   [b] reboot to BOOTSEL";
 
 /// Brings up the board and runs a day each time a terminal connects. Called
 /// by the `main` that [`aoc_main!`](crate::aoc_main) generates.
-pub fn run<A: fmt::Display, B: fmt::Display>(
+pub fn run<A: crate::Answer, B: crate::Answer>(
     name: &str,
     test: &str,
     input: &str,

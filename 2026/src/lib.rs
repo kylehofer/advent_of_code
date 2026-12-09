@@ -207,9 +207,138 @@ const BENCH_BUDGET_NS: u64 = 1_000_000_000;
 #[cfg(not(target_os = "none"))]
 const BENCH_MAX_RUNS: u64 = 10_000;
 
+/// What a part may return: any integer type, a `char`, a string, a
+/// character buffer, or a tuple of answers, e.g. `u64`, `(i32, i32)`,
+/// `Vec<char>`, `[u8; 8]`, `&'static str` or `(u64, Vec<char>)`.
+pub trait Answer {
+    fn fmt_answer(&self, f: &mut fmt::Formatter) -> fmt::Result;
+}
+
+macro_rules! answer_integers {
+    ($($t:ty),*) => {$(
+        impl Answer for $t {
+            fn fmt_answer(&self, f: &mut fmt::Formatter) -> fmt::Result {
+                Display::fmt(self, f)
+            }
+        }
+    )*};
+}
+answer_integers!(i8, i16, i32, i64, i128, isize, u8, u16, u32, u64, u128, usize);
+
+// Prints as `(a, b, ...)`. The type parameters double as the element names.
+macro_rules! answer_tuple {
+    ($first:ident $(, $rest:ident)*) => {
+        impl<$first: Answer $(, $rest: Answer)*> Answer for ($first, $($rest,)*) {
+            #[allow(non_snake_case)]
+            fn fmt_answer(&self, f: &mut fmt::Formatter) -> fmt::Result {
+                let ($first, $($rest,)*) = self;
+                f.write_str("(")?;
+                $first.fmt_answer(f)?;
+                $(
+                    f.write_str(", ")?;
+                    $rest.fmt_answer(f)?;
+                )*
+                f.write_str(")")
+            }
+        }
+    };
+}
+answer_tuple!(A, B);
+answer_tuple!(A, B, C);
+answer_tuple!(A, B, C, D);
+
+// Text answers: a `char`, a string, or a character buffer (`[char; N]`,
+// `Vec<char>`, `[u8; N]`, `Vec<u8>`, ...). Buffers print up to their first
+// NUL, so a part can return a zero-padded scratch buffer as is.
+
+/// Writes `chars` up to (not including) the first `'\0'`.
+fn fmt_char_buffer(chars: impl Iterator<Item = char>, f: &mut fmt::Formatter) -> fmt::Result {
+    use core::fmt::Write as _;
+    for c in chars.take_while(|&c| c != '\0') {
+        f.write_char(c)?;
+    }
+    Ok(())
+}
+
+impl Answer for char {
+    fn fmt_answer(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        Display::fmt(self, f)
+    }
+}
+
+impl Answer for str {
+    fn fmt_answer(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        f.write_str(self)
+    }
+}
+
+impl Answer for alloc::string::String {
+    fn fmt_answer(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        f.write_str(self)
+    }
+}
+
+impl Answer for [char] {
+    fn fmt_answer(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        fmt_char_buffer(self.iter().copied(), f)
+    }
+}
+
+/// Bytes are shown as ASCII/Latin-1 characters.
+impl Answer for [u8] {
+    fn fmt_answer(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        fmt_char_buffer(self.iter().map(|&b| char::from(b)), f)
+    }
+}
+
+impl<const N: usize> Answer for [char; N] {
+    fn fmt_answer(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        self.as_slice().fmt_answer(f)
+    }
+}
+
+impl<const N: usize> Answer for [u8; N] {
+    fn fmt_answer(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        self.as_slice().fmt_answer(f)
+    }
+}
+
+impl Answer for alloc::vec::Vec<char> {
+    fn fmt_answer(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        self.as_slice().fmt_answer(f)
+    }
+}
+
+impl Answer for alloc::vec::Vec<u8> {
+    fn fmt_answer(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        self.as_slice().fmt_answer(f)
+    }
+}
+
+impl<T: Answer + ?Sized> Answer for alloc::boxed::Box<T> {
+    fn fmt_answer(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        (**self).fmt_answer(f)
+    }
+}
+
+impl<T: Answer + ?Sized> Answer for &T {
+    fn fmt_answer(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        (**self).fmt_answer(f)
+    }
+}
+
+/// Displays an [`Answer`].
+struct ShowAnswer<'a, T>(&'a T);
+
+impl<T: Answer> Display for ShowAnswer<'_, T> {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        self.0.fmt_answer(f)
+    }
+}
+
 /// Prints both parts' answers for the example and the real input, then
 /// benchmarks both parts on the real input.
-pub fn execute_day<A: Display, B: Display>(
+pub fn execute_day<A: Answer, B: Answer>(
     name: &str,
     test: &str,
     input: &str,
@@ -227,7 +356,7 @@ pub fn execute_day<A: Display, B: Display>(
 }
 
 /// Runs a part once and prints its answer. Returns how long it took.
-fn solve<T: Display>(label: &str, input: &str, part: fn(&str) -> T) -> u64 {
+fn solve<T: Answer>(label: &str, input: &str, part: fn(&str) -> T) -> u64 {
     print!("{label}: ");
     let baseline = HEAP.reset_peak();
     let start = Instant::now();
@@ -235,7 +364,12 @@ fn solve<T: Display>(label: &str, input: &str, part: fn(&str) -> T) -> u64 {
     let elapsed = start.elapsed_ns();
     // Only what the part itself allocated (the result included).
     let peak = HEAP.peak() - baseline;
-    println!("{result}   ({}, peak heap {} B)", Nanos(elapsed), peak);
+    println!(
+        "{}   ({}, peak heap {} B)",
+        ShowAnswer(&result),
+        Nanos(elapsed),
+        peak
+    );
     elapsed
 }
 
@@ -495,4 +629,23 @@ where
         *out = -*out;
     }
     '\0'
+}
+
+pub const fn str_to_u64(s: &str) -> u64 {
+    let b = s.as_bytes();
+    let mut v = 0u64;
+    let mut i = 0;
+    while i < b.len() && i < 8 {
+        v = (v << 8) | b[i] as u64;
+        i += 1;
+    }
+    v
+}
+
+pub fn u64_to_str(v: u64) -> alloc::string::String {
+    v.to_be_bytes()
+        .iter()
+        .filter(|&&b| b != 0)
+        .map(|&b| b as char)
+        .collect()
 }

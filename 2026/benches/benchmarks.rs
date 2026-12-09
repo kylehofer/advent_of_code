@@ -2,11 +2,11 @@
 //! `./aoc.sh bench 3`. Every `src/bin/dayN` is picked up automatically by
 //! build.rs; each day's `main.rs` is compiled in as a module, as in 2025.
 
+use aoc2026::Answer;
 use criterion::{Criterion, criterion_group, criterion_main};
-use std::fmt::Display;
 use std::hint::black_box;
 
-pub fn benchmark<T: Display, P: Display>(
+pub fn benchmark<T: Answer, P: Answer>(
     crit: &mut Criterion,
     day: &str,
     input: &str,
